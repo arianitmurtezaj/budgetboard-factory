@@ -149,7 +149,8 @@ button {
 
 #entries li {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
   overflow-wrap: anywhere;
   border-top: 1px solid #dfe6e2;
@@ -158,7 +159,16 @@ button {
 }
 
 #entries strong {
+  margin-left: auto;
   color: #116c49;
+}
+
+#entries button {
+  width: auto;
+  margin: 0;
+  background: #ffede3;
+  color: #a33110;
+  font-size: 14px;
 }
 
 #entries .expense {
