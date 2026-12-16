@@ -57,7 +57,18 @@ function showEntry(entry) {
   item.textContent = entry.description;
   value.textContent = currency.format(expense ? -entry.amount : entry.amount);
   if (expense) value.className = "expense";
-  item.append(value);
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "Delete";
+  button.addEventListener("click", function () {
+    const index = transactions.indexOf(entry);
+    if (index === -1) return;
+    transactions.splice(index, 1);
+    saveTransactions();
+    item.remove();
+    updateSummary();
+  });
+  item.append(value, button);
   document.getElementById("entries").append(item);
 }
 
