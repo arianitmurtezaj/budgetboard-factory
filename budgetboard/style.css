@@ -46,7 +46,7 @@ h1 {
   gap: 20px;
 }
 
-.summary section {
+.summary section, .transactions {
   background: white;
   border: 1px solid #dfe6e2;
   border-radius: 18px;
@@ -92,7 +92,84 @@ h2 span {
   color: #104b40;
 }
 
+.transactions {
+  margin: 24px 0;
+}
+
+.transactions h2 {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+form {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1.3fr auto;
+  align-items: end;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+label {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+input, select, button {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 6px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid #becdc6;
+  border-radius: 8px;
+  background: white;
+  color: inherit;
+  font: 16px system-ui, sans-serif;
+}
+
+button {
+  background: #104b40;
+  color: white;
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+#error:not(:empty) {
+  margin-top: 12px;
+  color: #a33110;
+}
+
+#entries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#entries li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  overflow-wrap: anywhere;
+  border-top: 1px solid #dfe6e2;
+  margin-top: 18px;
+  padding-top: 18px;
+}
+
+#entries strong {
+  color: #116c49;
+}
+
+#entries .expense {
+  color: #b74316;
+}
+
 @media (max-width: 820px) {
+  form {
+    grid-template-columns: 1fr;
+  }
+
   .summary {
     grid-template-columns: 1fr;
     gap: 14px;
@@ -103,7 +180,7 @@ h2 span {
     font-size: 26px;
   }
 
-  .summary section {
+  .summary section, .transactions {
     padding: 20px;
   }
 

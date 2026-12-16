@@ -1,0 +1,47 @@
+const transactions = [];
+const form = document.getElementById("entry-form");
+const description = document.getElementById("description");
+const amount = document.getElementById("amount");
+const error = document.getElementById("error");
+const currency = new Intl.NumberFormat("da-DK", {
+  style: "currency",
+  currency: "DKK"
+});
+
+function showEntry(entry) {
+  const item = document.createElement("li");
+  const value = document.createElement("strong");
+  const expense = entry.type === "Expense";
+
+  item.textContent = entry.description;
+  value.textContent = currency.format(expense ? -entry.amount : entry.amount);
+  if (expense) value.className = "expense";
+  item.append(value);
+  document.getElementById("entries").append(item);
+}
+
+form.addEventListener("submit", function (event) {
+  event.preventDefault();
+  const text = description.value.trim();
+  if (!text) {
+    error.textContent = "Enter a description.";
+    description.focus();
+    return;
+  }
+
+  if (!amount.validity.valid || !(amount.valueAsNumber > 0)) {
+    error.textContent = "Enter a positive amount with up to two decimal places.";
+    amount.focus();
+    return;
+  }
+
+  const entry = {
+    type: document.getElementById("type").value,
+    description: text,
+    amount: amount.valueAsNumber
+  };
+  transactions.push(entry);
+  showEntry(entry);
+  error.textContent = "";
+  form.reset();
+});
