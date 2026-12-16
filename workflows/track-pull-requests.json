@@ -48,12 +48,36 @@
       }
     },
     {
+      "name": "Read label events",
+      "id": "0c068115-4d85-4907-9e83-0b27b59246de",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        500,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.github.com/repos/arianitmurtezaj/budgetboard-factory/issues/events?per_page=100",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi"
+      }
+    },
+    {
       "name": "Read pull requests",
       "id": "17dffef7-d029-5b7b-8944-1656a85de2b1",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        500,
+        760,
         0
       ],
       "parameters": {
@@ -75,11 +99,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        760,
+        1020,
         0
       ],
       "parameters": {
-        "jsCode": "const issues = $('Read tasks').first().json.body;\nconst pulls = $input.first().json.body;\nconst changes = [];\nfor (const issue of issues) {\n  if (issue.pull_request || issue.user.login !== 'arianitmurtezaj') continue;\n  const pr = pulls.find(p => p.head.repo?.full_name === 'arianitmurtezaj/budgetboard-factory'\n    && p.head.ref === 'issue-' + issue.number && p.base.ref === 'main');\n  const states = ['Ideas','Refining','Ready for approval','Approved','Building','Waiting for you','Stuck','Your QA'];\n  const labels = issue.labels.map(l => l.name);\n  const current = labels.find(l => states.includes(l));\n  if (!current) continue;\n  let next;\n  if (issue.state === 'closed' || pr?.merged_at) next = 'Done';\n  else if (current === 'Building' && pr?.state === 'open' && pr.updated_at >= issue.updated_at) next = 'Your QA';\n  if (next) changes.push({json: {number: issue.number, labels: labels.map(l => l === current ? next : l)}});\n}\nreturn changes;"
+        "jsCode": "const issues = $('Read tasks').first().json.body;\nconst events = $('Read label events').first().json.body;\nconst pulls = $input.first().json.body;\nconst changes = [];\nfor (const issue of issues) {\n  if (issue.pull_request || issue.user.login !== 'arianitmurtezaj') continue;\n  const pr = pulls.find(p => p.head.repo?.full_name === 'arianitmurtezaj/budgetboard-factory'\n    && p.head.ref === 'issue-' + issue.number && p.base.ref === 'main');\n  const states = ['Ideas','Refining','Ready for approval','Approved','Building','Waiting for you','Stuck','Your QA'];\n  const labels = issue.labels.map(l => l.name);\n  const current = labels.find(l => states.includes(l));\n  if (!current) continue;\n  let next;\n  if (issue.state === 'closed' || pr?.merged_at) next = 'Done';\n  else if (current === 'Building' && pr?.state === 'open') {\n    // Linking a PR also changes issue.updated_at. Use the latest Building label instead.\n    const start = events.find(e => e.issue?.number === issue.number\n      && e.event === 'labeled' && e.label?.name === 'Building');\n    if (start && pr.updated_at >= start.created_at) next = 'Your QA';\n  }\n  if (next) changes.push({json: {number: issue.number, labels: labels.map(l => l === current ? next : l)}});\n}\nreturn changes;"
       }
     },
     {
@@ -88,7 +112,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        1020,
+        1280,
         0
       ],
       "parameters": {
@@ -110,7 +134,7 @@
       "main": [
         [
           {
-            "node": "Read pull requests",
+            "node": "Read label events",
             "type": "main",
             "index": 0
           }
@@ -144,6 +168,17 @@
         [
           {
             "node": "Read tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read label events": {
+      "main": [
+        [
+          {
+            "node": "Read pull requests",
             "type": "main",
             "index": 0
           }
