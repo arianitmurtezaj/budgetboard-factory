@@ -1,4 +1,4 @@
-const transactions = [];
+const transactions = loadTransactions();
 const form = document.getElementById("entry-form");
 const description = document.getElementById("description");
 const amount = document.getElementById("amount");
@@ -7,6 +7,29 @@ const currency = new Intl.NumberFormat("da-DK", {
   style: "currency",
   currency: "DKK"
 });
+
+function loadTransactions() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("budgetboard"));
+    if (!Array.isArray(saved)) return [];
+    return saved.filter(entry =>
+      entry && typeof entry.description === "string" &&
+      Number.isFinite(entry.amount) && entry.amount > 0 &&
+      (entry.type === "Income" || entry.type === "Expense")
+    );
+  } catch {
+    return [];
+  }
+}
+
+function saveTransactions() {
+  try {
+    localStorage.setItem("budgetboard", JSON.stringify(transactions));
+    error.textContent = "";
+  } catch {
+    error.textContent = "Could not save transactions in this browser.";
+  }
+}
 
 function updateSummary() {
   let income = 0;
@@ -38,6 +61,9 @@ function showEntry(entry) {
   document.getElementById("entries").append(item);
 }
 
+transactions.forEach(showEntry);
+updateSummary();
+
 form.addEventListener("submit", function (event) {
   event.preventDefault();
   const text = description.value.trim();
@@ -61,6 +87,6 @@ form.addEventListener("submit", function (event) {
   transactions.push(entry);
   updateSummary();
   showEntry(entry);
-  error.textContent = "";
+  saveTransactions();
   form.reset();
 });
