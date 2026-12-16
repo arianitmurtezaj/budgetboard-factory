@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Financial overview | BudgetBoard</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <header>
+      <div class="container">
+        <strong class="brand">
+          <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="9" fill="#104b40" />
+            <path d="M9 23V16 M16 23V9 M23 23V13" stroke="#adf1cc" stroke-width="4" />
+          </svg>
+          BudgetBoard
+        </strong>
+        <span>Danish krone (DKK)</span>
+      </div>
+    </header>
+
+    <main class="container">
+      <h1>Financial overview</h1>
+      <div class="summary">
+        <section>
+          <h2><span aria-hidden="true">↙</span> Total income</h2>
+          <p id="income">0,00 kr.</p>
+        </section>
+
+        <section class="expenses">
+          <h2><span aria-hidden="true">↗</span> Total expenses</h2>
+          <p id="expenses">0,00 kr.</p>
+        </section>
+
+        <section class="balance">
+          <h2><span aria-hidden="true">=</span> Remaining balance</h2>
+          <p id="balance">0,00 kr.</p>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>
