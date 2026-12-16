@@ -1,0 +1,570 @@
+{
+  "id": "BudgetResult04v1",
+  "name": "BudgetBoard - Collect results",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "75b31ad3-2bcf-5ab2-aa48-f4f651890364",
+      "name": "Every minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Get result",
+      "id": "56284b33-c089-579b-93cf-d232aba73e3c",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "http://host.docker.internal:8765/result",
+        "options": {
+          "timeout": 15000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      }
+    },
+    {
+      "name": "Result available",
+      "id": "74c3a5bb-6d8c-5937-b4f5-c67552de2157",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6a2803a3-9dd7-555f-b175-cba2ad1a8ca8",
+              "leftValue": "={{ ['done','question','stuck'].includes($json.status) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Check current issue",
+      "id": "dd416d27-3f45-5137-96a5-e96a677fbb06",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.github.com/repos/arianitmurtezaj/budgetboard-factory/issues/{{ $json.number }}",
+        "options": {
+          "timeout": 15000
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi"
+      }
+    },
+    {
+      "name": "Check result",
+      "id": "39b6379e-259d-5725-9728-20821e5e3804",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const result = $('Get result').first().json;\nconst issue = $input.first().json;\nif (issue.number !== result.number || issue.user.login !== 'arianitmurtezaj' || issue.pull_request) return [];\nconst active = issue.state === 'open' && issue.labels.some(l => l.name === 'Building');\nconst next = {done: 'Your QA', question: 'Waiting for you', stuck: 'Stuck'}[result.status];\nconst labels = issue.labels.map(l => l.name === 'Building' ? next : l.name);\nreturn [{json: {...result, active, labels, title: issue.title}}];"
+      }
+    },
+    {
+      "name": "Still building?",
+      "id": "51242edf-251a-590c-9ab7-c23aa63a097f",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b578ec36-8519-56b5-9bbc-6eb278d386b9",
+              "leftValue": "={{ $json.active }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Code ready?",
+      "id": "74f77464-08c3-541b-a349-660c80aa535a",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        -80
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "22f5f279-b5ed-5751-9806-38afca5c1d0a",
+              "leftValue": "={{ $json.status === 'done' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Look for existing PR",
+      "id": "8381883e-20fc-543b-ba3d-d6f490b0f136",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1700,
+        -200
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.github.com/repos/arianitmurtezaj/budgetboard-factory/pulls?state=open&head=arianitmurtezaj:issue-{{ $json.number }}&base=main",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "New PR?",
+      "id": "331736ed-31cf-545e-8c97-b8975280743b",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1940,
+        -200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a1d75632-f16c-559a-80b9-f7a384175d58",
+              "leftValue": "={{ $json.body.length === 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Open pull request",
+      "id": "6c014fa1-53c8-5a4e-b93c-59b138337d58",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2180,
+        -260
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.github.com/repos/arianitmurtezaj/budgetboard-factory/pulls",
+        "options": {
+          "timeout": 15000
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { title: $('Check result').first().json.title, head: 'issue-' + $('Check result').first().json.number, base: 'main', body: 'Closes #' + $('Check result').first().json.number + '\\n\\n' + $('Check result').first().json.message + '\\n\\nTests: ' + $('Check result').first().json.tests } }}"
+      }
+    },
+    {
+      "name": "Read previous responses",
+      "id": "c4817a3b-8879-514f-a331-9450984a7a5a",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1690,
+        60
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.github.com/repos/arianitmurtezaj/budgetboard-factory/issues/{{ $json.number }}/comments?per_page=100",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi"
+      }
+    },
+    {
+      "name": "New response?",
+      "id": "a4d5cd41-4b8e-5e98-808d-fca6d792d708",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1940,
+        60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c905bdc9-549f-53f5-a613-6d38c1048962",
+              "leftValue": "={{ !$json.body.some(c => c.user.login === 'arianitmurtezaj' && c.body.includes('<!-- run:' + $('Check result').first().json.id + ' -->')) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Post agent response",
+      "id": "d7dfb774-292a-530f-891b-b6a41a3edb31",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2180,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/arianitmurtezaj/budgetboard-factory/issues/{{ $('Check result').first().json.number }}/comments",
+        "options": {
+          "timeout": 15000
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { body: '<!-- budgetboard:' + $('Check result').first().json.status + ' -->\\n<!-- run:' + $('Check result').first().json.id + ' -->\\n' + $('Check result').first().json.message } }}"
+      }
+    },
+    {
+      "name": "Set result label",
+      "id": "07d1474c-17ac-5f27-8277-7eebbb3c2313",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2450,
+        -90
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.github.com/repos/arianitmurtezaj/budgetboard-factory/issues/{{ $('Check result').first().json.number }}",
+        "options": {
+          "timeout": 15000
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { labels: $('Check result').first().json.labels } }}"
+      }
+    },
+    {
+      "name": "Acknowledge result",
+      "id": "f11e6fd3-75be-5132-a546-edd6edb1a79a",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2710,
+        140
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8765/ack",
+        "options": {
+          "timeout": 15000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { id: $('Get result').first().json.id } }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      }
+    }
+  ],
+  "connections": {
+    "Get result": {
+      "main": [
+        [
+          {
+            "node": "Result available",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Result available": {
+      "main": [
+        [
+          {
+            "node": "Check current issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check current issue": {
+      "main": [
+        [
+          {
+            "node": "Check result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check result": {
+      "main": [
+        [
+          {
+            "node": "Still building?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every minute": {
+      "main": [
+        [
+          {
+            "node": "Get result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still building?": {
+      "main": [
+        [
+          {
+            "node": "Code ready?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Acknowledge result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Look for existing PR": {
+      "main": [
+        [
+          {
+            "node": "New PR?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code ready?": {
+      "main": [
+        [
+          {
+            "node": "Look for existing PR",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read previous responses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New PR?": {
+      "main": [
+        [
+          {
+            "node": "Open pull request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set result label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open pull request": {
+      "main": [
+        [
+          {
+            "node": "Set result label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read previous responses": {
+      "main": [
+        [
+          {
+            "node": "New response?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New response?": {
+      "main": [
+        [
+          {
+            "node": "Post agent response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set result label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post agent response": {
+      "main": [
+        [
+          {
+            "node": "Set result label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set result label": {
+      "main": [
+        [
+          {
+            "node": "Acknowledge result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Copenhagen"
+  }
+}

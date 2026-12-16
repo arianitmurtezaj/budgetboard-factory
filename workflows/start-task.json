@@ -1,0 +1,323 @@
+{
+  "id": "BudgetStartA02v1",
+  "name": "BudgetBoard - Start task",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 2
+            }
+          ]
+        }
+      },
+      "id": "7d7a2771-1ac5-59e8-833b-6929d3e24861",
+      "name": "Every 2 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Build mode",
+      "id": "09512d39-777f-5cbc-9020-a301eb590dc1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\"automatic\": false}",
+        "options": {}
+      }
+    },
+    {
+      "name": "Read open tasks",
+      "id": "5f078499-c014-571f-b232-7973db5c4269",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.github.com/repos/arianitmurtezaj/budgetboard-factory/issues?state=open&creator=arianitmurtezaj&per_page=100",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi"
+      }
+    },
+    {
+      "name": "Pick one approved task",
+      "id": "128faea2-7422-58fb-898d-2926061bffce",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const issues = $input.first().json.body.filter(i => !i.pull_request && i.user.login === 'arianitmurtezaj');\nconst has = (issue, state) => issue.labels.some(l => l.name === state);\nif (issues.some(i => has(i, 'Building'))) return [];\nconst next = issues.filter(i => has(i, 'Approved')).sort((a,b) => a.number - b.number)[0];\nreturn next ? [{json: next}] : [];"
+      }
+    },
+    {
+      "name": "Read specification",
+      "id": "046f6eba-3f31-59c6-a70d-8d0372c551b2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.github.com/repos/arianitmurtezaj/budgetboard-factory/issues/{{ $json.number }}/comments?per_page=100",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi"
+      }
+    },
+    {
+      "name": "Prepare task",
+      "id": "034370e2-8658-57ae-aa65-526fb1de1a54",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const issue = $('Pick one approved task').first().json;\nconst comments = $input.first().json.body.filter(c => c.user.login === issue.user.login);\nconst last = comments.findLastIndex(c => c.body.startsWith('<!-- budgetboard:spec -->'));\nif (last < 0) throw new Error('Review a BudgetBoard draft before approving this issue.');\nconst task = comments.slice(last).map(c => c.body).join('\\n\\n');\nreturn [{json: {...issue, task}}];"
+      }
+    },
+    {
+      "name": "Set Building",
+      "id": "9512e4a8-2342-5fec-a9e6-7c70b66040cc",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1440,
+        0
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.github.com/repos/arianitmurtezaj/budgetboard-factory/issues/{{ $json.number }}",
+        "options": {
+          "timeout": 15000
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { labels: $json.labels.map(l => l.name === 'Approved' ? 'Building' : l.name) } }}"
+      }
+    },
+    {
+      "name": "Automatic build?",
+      "id": "e3006377-0e60-5738-9c3f-a237e4818460",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1680,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fe99d5bd-2583-513c-83eb-0beb8a846015",
+              "leftValue": "={{ $('Build mode').first().json.automatic }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Start runner",
+      "id": "24a65c72-b378-541d-8a79-073e799a9b05",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1930,
+        -60
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8765/jobs",
+        "options": {
+          "timeout": 15000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { number: $json.number, owner: $json.user.login, title: $json.title, task: $('Prepare task').first().json.task } }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "name": "Start failed",
+      "id": "8982cf4b-8f8b-559b-92b7-444f3257e6a9",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2180,
+        120
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.github.com/repos/arianitmurtezaj/budgetboard-factory/issues/{{ $('Set Building').first().json.number }}",
+        "options": {
+          "timeout": 15000
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { labels: $('Set Building').first().json.labels.map(l => l.name === 'Building' ? 'Stuck' : l.name) } }}"
+      }
+    }
+  ],
+  "connections": {
+    "Build mode": {
+      "main": [
+        [
+          {
+            "node": "Read open tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read open tasks": {
+      "main": [
+        [
+          {
+            "node": "Pick one approved task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick one approved task": {
+      "main": [
+        [
+          {
+            "node": "Read specification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read specification": {
+      "main": [
+        [
+          {
+            "node": "Prepare task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare task": {
+      "main": [
+        [
+          {
+            "node": "Set Building",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Building": {
+      "main": [
+        [
+          {
+            "node": "Automatic build?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 2 minutes": {
+      "main": [
+        [
+          {
+            "node": "Build mode",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Automatic build?": {
+      "main": [
+        [
+          {
+            "node": "Start runner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start runner": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Start failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Copenhagen"
+  }
+}

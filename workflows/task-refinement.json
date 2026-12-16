@@ -1,0 +1,396 @@
+{
+  "name": "BudgetBoard - Task Refinement",
+  "id": "BudgetIdeasA01v1",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 2
+            }
+          ]
+        }
+      },
+      "id": "a70b56c0-e7d9-4c87-840d-b4f1747d4311",
+      "name": "Every 2 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Get my open issues",
+      "id": "190d512e-afef-5ad3-8290-657caaacb20a",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.github.com/repos/arianitmurtezaj/budgetboard-factory/issues?state=open&creator=arianitmurtezaj&per_page=100",
+        "options": {
+          "timeout": 15000
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi"
+      }
+    },
+    {
+      "name": "Ideas or replies",
+      "id": "d25a6bb2-89b7-582c-807b-30b9b1a77465",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "86b5626b-df37-5f63-974a-739d5a1e91b6",
+              "leftValue": "={{ !$json.pull_request && $json.user.login === 'arianitmurtezaj' && $json.labels.some(l => ['Ideas','Ready for approval','Waiting for you'].includes(l.name)) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.github.com/repos/arianitmurtezaj/budgetboard-factory/issues/{{ $json.number }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { labels: $json.labels.map(l => ['Ideas','Ready for approval'].includes(l.name) ? 'Refining' : l.name) } }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "a12bf38b-c3c0-43aa-9444-91d01932ebff",
+      "name": "Set Refining",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1750,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a software developer.\n\nYour job is to take a rough idea from a GitHub issue and\nturn it into a clear and simple task for a coding agent.\n\nAlways create a first draft, even if something is unclear.\nDo not add features that were not requested.\n\nUse the following structure:\n\nTask:\nWhat needs to be built.\n\nPurpose:\nWhy it needs to be built.\n\nConstraints:\nAny limitations or technical requirements.\n\nAcceptance criteria:\nHow to verify that the task is completed.\n\nQuestions:\nAsk questions if anything is unclear.\n\nGitHub issue:\n\nTitle: {{ $json.title }}\nDescription: {{ $json.body }}{{ $('Check feedback').item.json.feedback }}",
+        "batching": {
+          "batchSize": 1
+        }
+      },
+      "id": "e210fbd0-ee0b-432c-98d7-b5ea4d4d0fdd",
+      "name": "Refine task",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        2000,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": "qwen3.5:9b",
+        "options": {
+          "think": false,
+          "temperature": 0.2
+        }
+      },
+      "id": "890b1af1-7f28-4477-ae15-cf0884ffa7d3",
+      "name": "Ollama Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        2050,
+        230
+      ]
+    },
+    {
+      "name": "Read comments",
+      "id": "71c2fbe8-d6a2-5228-bc56-a6e596776b88",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        730,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.github.com/repos/arianitmurtezaj/budgetboard-factory/issues/{{ $json.number }}/comments?per_page=100",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi"
+      }
+    },
+    {
+      "name": "Check feedback",
+      "id": "7a23c67d-12fa-5629-90f9-9af1703ef423",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        990,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const tasks = [];\nfor (const [i, response] of $input.all().entries()) {\n  const issue = $('Ideas or replies').all()[i].json;\n  const labels = issue.labels.map(l => l.name);\n  const waiting = labels.includes('Waiting for you');\n  const marker = waiting ? '<!-- budgetboard:question -->' : '<!-- budgetboard:spec -->';\n  const comments = response.json.body.filter(c => c.user.login === issue.user.login);\n  const last = comments.findLastIndex(c => c.body.startsWith(marker));\n  const answers = comments.slice(last + 1).filter(c => !c.body.startsWith('<!-- budgetboard:'));\n  if (!labels.includes('Ideas') && (last < 0 || !answers.length)) continue;\n  const feedback = answers.length ? '\\n\\nPrevious draft and owner feedback:\\n' +\n    comments.map(c => c.body).join('\\n') : '';\n  tasks.push({json: {...issue, waiting, feedback}, pairedItem: {item: i}});\n}\nreturn tasks;"
+      }
+    },
+    {
+      "name": "Answer to agent?",
+      "id": "6e45589a-3173-5854-b709-8164238adbf0",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1240,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3c7745db-e9eb-52cb-8dbd-dce0f2177fe9",
+              "leftValue": "={{ $json.waiting }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Resume approved task",
+      "id": "5612d310-dd19-5646-a9a5-758327baca60",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1510,
+        -220
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.github.com/repos/arianitmurtezaj/budgetboard-factory/issues/{{ $json.number }}",
+        "options": {
+          "timeout": 15000
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { labels: $json.labels.map(l => l.name === 'Waiting for you' ? 'Approved' : l.name) } }}"
+      }
+    },
+    {
+      "name": "Post task draft",
+      "id": "c051bfc9-169a-5d4a-86be-a134d0f6af01",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2390,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/arianitmurtezaj/budgetboard-factory/issues/{{ $('Set Refining').item.json.number }}/comments",
+        "options": {
+          "timeout": 15000
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { body: '<!-- budgetboard:spec -->\\n' + $json.text } }}"
+      }
+    },
+    {
+      "name": "Ready for approval",
+      "id": "200db5c0-ac12-5859-abb0-3710ba3cc295",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2640,
+        0
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.github.com/repos/arianitmurtezaj/budgetboard-factory/issues/{{ $('Set Refining').item.json.number }}",
+        "options": {
+          "timeout": 15000
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { labels: $('Set Refining').item.json.labels.map(l => l.name === 'Refining' ? 'Ready for approval' : l.name) } }}"
+      }
+    }
+  ],
+  "connections": {
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Refine task",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 2 minutes": {
+      "main": [
+        [
+          {
+            "node": "Get my open issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get my open issues": {
+      "main": [
+        [
+          {
+            "node": "Ideas or replies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ideas or replies": {
+      "main": [
+        [
+          {
+            "node": "Read comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read comments": {
+      "main": [
+        [
+          {
+            "node": "Check feedback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check feedback": {
+      "main": [
+        [
+          {
+            "node": "Answer to agent?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer to agent?": {
+      "main": [
+        [
+          {
+            "node": "Resume approved task",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Refining",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Refining": {
+      "main": [
+        [
+          {
+            "node": "Refine task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refine task": {
+      "main": [
+        [
+          {
+            "node": "Post task draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post task draft": {
+      "main": [
+        [
+          {
+            "node": "Ready for approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Copenhagen"
+  }
+}

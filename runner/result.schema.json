@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "properties": {
+    "status": { "type": "string", "enum": ["done", "question", "stuck"] },
+    "message": { "type": "string" },
+    "tests": { "type": "string" }
+  },
+  "required": ["status", "message", "tests"],
+  "additionalProperties": false
+}

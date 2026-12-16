@@ -1,0 +1,12 @@
+{
+  "name": "budgetboard-runner",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file=.env app.js",
+    "test": "node --test ../tests/*.test.mjs"
+  },
+  "dependencies": {
+    "express": "5.3.0"
+  }
+}
