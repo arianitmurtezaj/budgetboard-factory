@@ -38,6 +38,27 @@
           <p id="balance">0,00 kr.</p>
         </section>
       </div>
+      <section class="transactions">
+        <h2>Transactions</h2>
+        <form id="entry-form" novalidate>
+          <label>Type
+            <select id="type">
+              <option>Income</option>
+              <option>Expense</option>
+            </select>
+          </label>
+          <label>Description
+            <input id="description" required>
+          </label>
+          <label>Amount (DKK)
+            <input id="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required>
+          </label>
+          <button type="submit">Add entry</button>
+        </form>
+        <div id="error" role="alert"></div>
+        <ul id="entries" aria-live="polite"></ul>
+      </section>
     </main>
+    <script src="app.js"></script>
   </body>
 </html>
