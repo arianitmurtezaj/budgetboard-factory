@@ -3,6 +3,19 @@ const form = document.getElementById("entry-form");
 const description = document.getElementById("description");
 const amount = document.getElementById("amount");
 const error = document.getElementById("error");
+const submitEntry = document.getElementById("submit-entry");
+const cancelEdit = document.getElementById("cancel-edit");
+let editing = null;
+
+function resetForm() {
+  editing = null;
+  form.reset();
+  submitEntry.textContent = "Add entry";
+  cancelEdit.hidden = true;
+  error.textContent = "";
+}
+
+cancelEdit.addEventListener("click", resetForm);
 const currency = new Intl.NumberFormat("da-DK", {
   style: "currency",
   currency: "DKK"
@@ -22,12 +35,14 @@ function loadTransactions() {
   }
 }
 
-function saveTransactions() {
+function saveTransactions(next) {
   try {
-    localStorage.setItem("budgetboard", JSON.stringify(transactions));
+    localStorage.setItem("budgetboard", JSON.stringify(next));
     error.textContent = "";
+    return true;
   } catch {
     error.textContent = "Could not save transactions in this browser.";
+    return false;
   }
 }
 
@@ -57,18 +72,33 @@ function showEntry(entry) {
   item.textContent = entry.description;
   value.textContent = currency.format(expense ? -entry.amount : entry.amount);
   if (expense) value.className = "expense";
+  const edit = document.createElement("button");
+  edit.type = "button";
+  edit.className = "edit";
+  edit.textContent = "Edit";
+  edit.addEventListener("click", function () {
+    editing = entry;
+    description.value = entry.description;
+    amount.value = entry.amount;
+    document.getElementById("type").value = entry.type;
+    submitEntry.textContent = "Save changes";
+    cancelEdit.hidden = false;
+    error.textContent = "";
+    description.focus();
+  });
   const button = document.createElement("button");
   button.type = "button";
   button.textContent = "Delete";
   button.addEventListener("click", function () {
     const index = transactions.indexOf(entry);
     if (index === -1) return;
+    if (!saveTransactions(transactions.filter(record => record !== entry))) return;
     transactions.splice(index, 1);
-    saveTransactions();
+    if (editing === entry) resetForm();
     item.remove();
     updateSummary();
   });
-  item.append(value, button);
+  item.append(value, edit, button);
   document.getElementById("entries").append(item);
 }
 
@@ -91,13 +121,18 @@ form.addEventListener("submit", function (event) {
   }
 
   const entry = {
+    ...editing,
     type: document.getElementById("type").value,
     description: text,
     amount: amount.valueAsNumber
   };
-  transactions.push(entry);
+  const index = editing ? transactions.indexOf(editing) : transactions.length;
+  const next = transactions.slice();
+  next[index] = entry;
+  if (!saveTransactions(next)) return;
+  transactions[index] = entry;
+  document.getElementById("entries").replaceChildren();
+  transactions.forEach(showEntry);
   updateSummary();
-  showEntry(entry);
-  saveTransactions();
-  form.reset();
+  resetForm();
 });
