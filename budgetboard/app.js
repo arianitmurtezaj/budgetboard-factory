@@ -8,6 +8,24 @@ const currency = new Intl.NumberFormat("da-DK", {
   currency: "DKK"
 });
 
+function updateSummary() {
+  let income = 0;
+  let expenses = 0;
+
+  for (const entry of transactions) {
+    const ore = Math.round(entry.amount * 100);
+    if (entry.type === "Income") {
+      income += ore;
+    } else {
+      expenses += ore;
+    }
+  }
+
+  document.getElementById("income").textContent = currency.format(income / 100);
+  document.getElementById("expenses").textContent = currency.format(expenses / 100);
+  document.getElementById("balance").textContent = currency.format((income - expenses) / 100);
+}
+
 function showEntry(entry) {
   const item = document.createElement("li");
   const value = document.createElement("strong");
@@ -41,6 +59,7 @@ form.addEventListener("submit", function (event) {
     amount: amount.valueAsNumber
   };
   transactions.push(entry);
+  updateSummary();
   showEntry(entry);
   error.textContent = "";
   form.reset();
