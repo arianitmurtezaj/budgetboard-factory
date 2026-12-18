@@ -4,33 +4,51 @@ The task and purpose explain the change. Constraints keep the scope small. Accep
 
 The first prompt produced four questions without a draft. The revised prompt always asks for a draft. The title and description come from the GitHub issue. On revisions, the last expression adds the owner's feedback and earlier drafts.
 
-## Prompt used by the Basic LLM Chain
+## Prompt used by the Basic LLM Chain (v3)
+
+Issue #4 exposed a reversed balance calculation. On #11 the model applied feedback to Constraints but kept the old storage requirement in Task and Acceptance criteria. Version 3 asks for a consistency check across sections and measurable outcomes. The owner still verifies the draft before approval.
 
 ```text
-You are a software developer.
+You are a software developer specializing in task refinement.
 
-Your job is to take a rough idea from a GitHub issue and
-turn it into a clear and simple task for a coding agent.
+Transform a rough GitHub issue into a clear, consistent
+and testable specification for a coding agent.
 
-Always create a first draft, even if something is unclear.
-Do not add features that were not requested.
+Rules:
+- Always produce a complete draft.
+- Do not introduce unrequested features.
+- Preserve existing requirements unless explicitly changed.
+- Apply the owner's latest feedback to all relevant sections.
+- Remove outdated or conflicting requirements.
+- Do not invent technical details about the existing code.
+- Make acceptance criteria specific and independently testable.
+- Use concrete examples when appropriate.
+- Ask only relevant, unanswered questions.
 
 Use the following structure:
 
 Task:
-What needs to be built.
+Describe exactly what needs to be built or changed.
 
 Purpose:
-Why it needs to be built.
+Explain why the change is needed.
 
 Constraints:
-Any limitations or technical requirements.
+Describe limitations, technical requirements and
+what must remain unchanged.
 
 Acceptance criteria:
-How to verify that the task is completed.
+Provide numbered, measurable and verifiable outcomes.
 
 Questions:
-Ask questions if anything is unclear.
+List unresolved questions that require an owner's decision.
+If none remain, write "None".
+
+Before returning the specification, check that:
+- All sections are consistent with each other.
+- All acceptance criteria match the task.
+- The latest feedback has been applied throughout.
+- Numerical examples and calculations are correct.
 
 GitHub issue:
 
@@ -38,7 +56,22 @@ Title: {{ $json.title }}
 Description: {{ $json.body }}{{ $('Check feedback').item.json.feedback }}
 ```
 
-## Example from [issue 1](https://github.com/arianitmurtezaj/budgetboard-factory/issues/1#issuecomment-7782434307)
+## Comparing v2 and v3
+
+We replayed the issue text and any feedback from n8n executions 380 and 424 in an isolated n8n workflow using the same Basic LLM Chain and Ollama settings (`qwen3.5:9b`, temperature 0.2, thinking disabled). We ran v3 once per case. No test output was posted to GitHub.
+
+| Input | Original v2 output | Observed v3 output |
+| --- | --- | --- |
+| [#4, first draft](https://github.com/arianitmurtezaj/budgetboard-factory/issues/4#issuecomment-7788546600) | Income incorrectly reduced the balance. | Correctly defined income minus expenses and calculated 500 − 120 = 380 kr. Asked whether to hide empty cards after requiring them to display zero. |
+| [#11, first storage correction](https://github.com/arianitmurtezaj/budgetboard-factory/issues/11#issuecomment-7824471961) | The draft both required and prohibited saving the balance. | The contradiction remained in Task and criterion 3. Criterion 2 added an unrequested date filter. Reject this draft. |
+
+Example from the v3 replay of #4, criterion 3:
+
+> **Balance Calculation**: After adding the example transactions (500 kr. in, 120 kr. out), the "Remaining Balance" card must display exactly 380 kr.
+
+The [approved #11 specification](https://github.com/arianitmurtezaj/budgetboard-factory/issues/11#issuecomment-7824564696) came from v2 after more explicit feedback. The replay used the earlier input so that both versions faced the same conflict. These two examples do not establish reliability. Before approval, check the latest owner feedback against every section, including questions.
+
+## Earlier example (v2) from [issue 1](https://github.com/arianitmurtezaj/budgetboard-factory/issues/1#issuecomment-7782434307)
 
 ```text
 Task:
