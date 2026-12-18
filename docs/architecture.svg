@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="530" viewBox="0 0 1220 530" role="img" aria-labelledby="title description">
+  <title id="title">BudgetBoard Factory · Basic B</title>
+  <desc id="description">Ejeren godkender opgaven på GitHub. n8n bruger Ollama til specifikationen og sender den godkendte opgave til runneren. Runneren starter Codex CLI og sender grenen til GitHub. n8n opretter en pull request, som ejeren tester og fletter.</desc>
+  <rect width="1220" height="530" rx="24" fill="#f3f7f5"/>
+  <g fill="none" stroke="#226b60" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M336 105H454 M347 96l-11 9 11 9 M443 96l11 9-11 9"/>
+    <path d="M766 105H884 M777 96l-11 9 11 9 M873 96l11 9-11 9"/>
+    <path d="M766 425H884 M777 416l-11 9 11 9 M873 416l11 9-11 9"/>
+    <path d="M84 186V344 M75 197l9-11 9 11 M75 333l9 11 9-11"/>
+    <path d="M660 186V344 M651 197l9-11 9 11 M651 333l9 11 9-11"/>
+    <path d="M274 186V249Q274 265 290 265H508Q524 265 524 281V344 M265 197l9-11 9 11 M515 333l9 11 9-11"/>
+  </g>
+  <g font-family="Arial, sans-serif" text-anchor="middle" fill="#18594f" font-size="22" font-weight="bold">
+    <text x="395" y="86">API</text>
+    <text x="825" y="86">Prompt</text>
+    <text x="825" y="140">Udkast</text>
+    <text x="825" y="406">Opgave</text>
+    <text x="825" y="461">Resultat</text>
+    <text x="399" y="248">Git · issue-N</text>
+    <g text-anchor="start">
+      <text x="104" y="259">Review</text>
+      <text x="104" y="287">og merge</text>
+      <text x="683" y="259">HTTP</text>
+      <text x="683" y="287" font-weight="normal">Opgave og resultat</text>
+    </g>
+    <g transform="translate(30 30)">
+      <rect width="300" height="150" rx="18" fill="#ffffff" stroke="#b8d3ca" stroke-width="2"/>
+      <text x="150" y="48" font-size="32" fill="#102f2b">GitHub</text>
+      <g font-size="23" font-weight="normal" fill="#284943">
+        <text x="150" y="89">Issues, labels og</text>
+        <text x="150" y="119">pull requests</text>
+      </g>
+    </g>
+    <g transform="translate(460 30)">
+      <rect width="300" height="150" rx="18" fill="#095449" stroke="#095449" stroke-width="2"/>
+      <text x="150" y="48" font-size="32" fill="#fff">n8n</text>
+      <g font-size="23" font-weight="normal" fill="#edfffa">
+        <text x="150" y="89">Styrer fire workflows</text>
+        <text x="150" y="119">og opretter PR’er</text>
+      </g>
+    </g>
+    <g transform="translate(890 30)">
+      <rect width="300" height="150" rx="18" fill="#ffffff" stroke="#b8d3ca" stroke-width="2"/>
+      <text x="150" y="48" font-size="32" fill="#102f2b">Ollama</text>
+      <g font-size="23" font-weight="normal" fill="#284943">
+        <text x="150" y="89">Skriver specifikationer</text>
+        <text x="150" y="119">med qwen3.5:9b</text>
+      </g>
+    </g>
+    <g transform="translate(30 350)">
+      <rect width="300" height="150" rx="18" fill="#fff2d6" stroke="#dca649" stroke-width="2"/>
+      <text x="150" y="48" font-size="32" fill="#102f2b">Ejer</text>
+      <g font-size="23" font-weight="normal" fill="#284943">
+        <text x="150" y="89">Godkender opgaver,</text>
+        <text x="150" y="119">tester og fletter PR’er</text>
+      </g>
+    </g>
+    <g transform="translate(460 350)">
+      <rect width="300" height="150" rx="18" fill="#ffffff" stroke="#b8d3ca" stroke-width="2"/>
+      <text x="150" y="48" font-size="32" fill="#102f2b">Runner</text>
+      <g font-size="23" font-weight="normal" fill="#284943">
+        <text x="150" y="89">Starter Codex og sender</text>
+        <text x="150" y="119">grenen til GitHub</text>
+      </g>
+    </g>
+    <g transform="translate(890 350)">
+      <rect width="300" height="150" rx="18" fill="#ffffff" stroke="#b8d3ca" stroke-width="2"/>
+      <text x="150" y="48" font-size="32" fill="#102f2b">Codex CLI</text>
+      <g font-size="23" font-weight="normal" fill="#284943">
+        <text x="150" y="89">Ændrer og tester kode</text>
+        <text x="150" y="119">i en lokal kopi</text>
+      </g>
+    </g>
+  </g>
+</svg>
